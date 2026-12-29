@@ -1,0 +1,82 @@
+2. Thread management:
+
+How a thread starts, How arguments gets in and who has to wait for it.
+
+2.1 : Launching and running a thread
+
+std::thread t(callable,args...);
+callable: any of {
+    function,
+    function object,
+    a lambda,
+    &class::method,
+    &obj
+}
+
+args are copied into the threads.
+std::ref(x) -> a real reference
+std::move(p) -> move only types
+
+No start(): The thread runs the momemt it is constructed.
+
+
+Most vexing part: std::thread t(Task()); ->This can trick you as a function declaration.
+So use the other syntax std::thread t{Task{}};
+
+Thread start examples:
+
+A function:
+void print(){
+    std::println("Concurrency world");
+}
+std::thread t(print);
+
+A function object:
+class Background_task{
+    public:
+    void operator()(int a)const{
+        do_something(a);
+        do_something_else();
+    }
+};
+int t=1;
+Background_task f;
+std::thread my_thread(f,std::ref(t));
+
+A lambda:
+std::thread my_thread([]{
+    do_important();
+    do_important_again();
+});
+
+&class::method,&obj
+class foo{
+    public:
+    void something(int a){}
+};
+std::thread my_thread(&foo::something,1);
+
+
+2.2 : Thread ownership and completion
+std::thread t (joinable):
+    join(): wait until done
+    detach(): run on its own
+    destroyed while joinable: std::terminate() (If an exception escapes a thread too)
+
+** join() or detach() before it dies. Better std::jthread
+std::jthread : joins in its destructor.
+
+
+t1-----move----->t2
+t1 is now empty: not joinable
+
+Joinable doesn't mean "still running"
+A thread that has already finished is still joinable until you call join() or detach().
+
+Two rules:
+    1. Join only once. A second t.join() throws std::system_error
+    2. Never destroy a joinable thread. If t goes out of scope while joinable, the program calls std::terminate.
+    
+2.3 : Thread creation and termination
+2.4 : What creating a thread really does
+2.5 : Context switching
