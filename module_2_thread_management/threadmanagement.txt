@@ -78,5 +78,31 @@ Two rules:
     2. Never destroy a joinable thread. If t goes out of scope while joinable, the program calls std::terminate.
     
 2.3 : Thread creation and termination
+    Refer: thread_ownership_and_completion.cpp
 2.4 : What creating a thread really does
+
+std::thread t(f,args...);
+libstdc++: 1. Copy f + args into a heap object
+glibc    : 2. Reserve a stack: mmap ~8MiB + a guard page(so that cannot override other process memory)
+glibc    : 3. Setup a thread local storage + control block
+kernel   : 4. Clone(): a new task with its own TID + kernel stack
+new thread:5. start_thread() calls f(args...);
+
+* A thread is a kernel task that shares your address space.
+
+every thread owns{
+    its stack(+ guard page)
+    registers + program counter
+    a thread ID
+    thread_local variables
+    a signal mask
+    a kernel stack(16KiB on 86x64)
+}
+and shares{
+    heap, globals,code
+    open files and sockets
+    signal handlers and process ID
+}
+Thread launch + join time: 38us
+
 2.5 : Context switching
