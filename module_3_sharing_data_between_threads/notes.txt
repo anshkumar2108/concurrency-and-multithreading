@@ -1,0 +1,24 @@
+3. Sharing data between threads
+{
+    Readers are fine, Writer changes the whole equation.
+    Readers only: always safe
+    One writer: You need synchronization
+}
+3.1 Issued with shared data access
+
+                    load x=41
+    thread A                        thread B                counter
+
+    load 41                                                    41
+                                    load 41                    41
+    increment to 42                                            42
+                                    increment to 42            42
+                    store x=42
+
+    ** 2 increments but 42 written back to memory.
+
+Data race = 2 threads, same memory location, >=1 write, no synchronization ->undefined behaviour
+
+
+* Undefined behaviour comes from code correctness not from the actual outcome came.
+3.2 Why not all or nothing
