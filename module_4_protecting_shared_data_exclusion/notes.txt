@@ -1,0 +1,104 @@
+4. Protecting Shared Data: Exclusion
+
+4.1 std::mutex and std::lock_guard
+
+    ------------
+    | thread 1 | -----------------
+    ------------                  |
+                                  |
+                                  |            |------ |
+                                  ------------>| Mutex |-------->Shared Data one thread at a time
+                                               |------ |
+    ------------                                  |   |
+    | thread 2 | ----------------------------------   |
+    ------------                                      |
+                                                      |
+    ------------                                      |
+    | thread 3 | --------------------------------------
+    ------------
+
+
+* Never call lock()/unlock() by hand. RAII unlocks on every path, even exceptions
+
+{ demo code:
+    std::mutex m;
+    int counter=0;
+    {
+        std::lock_guard lock(m);
+        ++counter;
+    }// unlock at every path out.
+}
+
+** std::lock_guard uses RAII principles.
+
+----------------------------------------------------------------------------------------------
+
+4.2 std::unique_lock
+
+std::unique_lock gives the freedom to unlock the lock at a moment of time to perform work that is not related to the critical section or concurrency. Why to hold the lock when we are not working related to cs or shared data.
+
+Benefits over std::lock_guard{
+    Deffered locking
+    Condition variable support
+    manual lock/unlock
+    movable:return it
+}
+
+one scope the lock comes and goes
+
+--------------------------------------------------------------------------
+|                |                                    |                  |
+| lock() + Copy  |  unlock()->slow work,no lock held  | lock() + publish |
+|                |                                    |                  |
+--------------------------------------------------------------------------
+
+lock_guard:seatbelt
+unique_lock: seatbelt with release button
+
+
+size overhead for boolean flag to track ownership
+sizeof(lock_guard)=8,  sizeof(unique_lock)=16
+
+{
+    void process_data(){
+        std::unique_lock<std::mutex>lock(mtx);
+        auto data=shared_queue.pop();
+        lock.unlock();//Dont block other threads on unrelated work
+        heavy_computations(data);//Runs without holding the lock
+    }
+}
+{std::try_to_lock
+    ** std::try_to_lock means "take the mutex if it's free right now, but don't wait if it isn't."
+    {
+        std::unique_lock lock(m);                    // busy? sleep until it's free
+        std::unique_lock lock(m, std::try_to_lock);  // busy? carry on without it
+    }
+
+    {//Because it might fail, you must check before touching the shared data
+        std::unique_lock attempt(m,std::try_to_lock);
+        if(attempt.owns_lock()){
+            //safe to use shared data
+        }else{
+            //do something else or try again later.
+        }
+    }
+
+    When is it useful?
+    When a thread has something better to do than wait. For example, a worker collects statistics locally and only adds them to a shared total if the lock is free. If it's busy, it keeps working and tries again later.
+
+    It only changes how the constructor tries to lock. You can still call attempt.lock() or attempt.try_lock() later.
+
+    Its relatives are:
+        std::defer_lock: don't lock yet, I'll do it later.(multiple mutex lock at once)
+        std::adopt_lock: I've already locked it, just take responsibility for unlocking.(multiple lock frees at once.)
+}
+
+
+
+4.3 std::shared_mutex
+4.4 std::recursive_mutex
+4.5 std::scoped_lock
+4.6 Issues with locks
+4.7 Granularity and scope 
+4.8 Thread Safe API and Design
+4.9 Thread Safe sometimes
