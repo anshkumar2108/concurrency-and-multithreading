@@ -106,3 +106,38 @@ and shares{
 Thread launch + join time: 38us
 
 2.5 : Context switching
+
+one core two runnable threads.
+
+    --------------------------------------------------------------------------
+    |               |        |               |        |                      |
+    | thread A runs | switch | thread B runs | switch | thread A caches cold |
+    |               |        |               |        |                      |
+    --------------------------------------------------------------------------
+
+what a switch does{
+    1. timer interrupt or blocking call: enter the kernel
+    2. Save A: registers, stack pointers, PC, SIMD state
+    3. Scheduler picks the next runnable thread
+    4. other process? swap page tables, TLB goes cold
+    5. Restore B's registers return to user space.
+
+    why: time time slice ran out(involuntary).
+    or it blocked on a lock / IO / sleep (voluntary)
+}
+
+Every switch is the time no thread spends on your work
+
+The cost{
+    direct: a few microseconds(us)
+        enter kernel, save, schedule, Restore
+    
+    indirect: often bigger
+        cold L1,L2 caches, TLB misses, a branch predictor trained on someone else: slow for a while after
+}
+
+thread switch < process switch
+    same address space, no page tables swapped.
+
+how it ties to threads?
+    more runnable threads than cores = more switches
