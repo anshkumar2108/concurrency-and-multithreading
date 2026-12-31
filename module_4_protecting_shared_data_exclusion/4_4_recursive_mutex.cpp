@@ -2,6 +2,7 @@
 #include<mutex>
 #include<iostream>
 #include<vector>
+#include<chrono>
 //Code smell: Public functions lock and one calls the another.
 
 class AccountWithRecursiveMutex{
@@ -48,12 +49,15 @@ class Account{
 template<typename A>
 int hammer(){
     A account;
+    auto start=std::chrono::steady_clock::now();
     {
         std::vector<std::jthread>ts;
         for(int t=0;t<4;++t){
             ts.emplace_back([&]{for(int i=0;i<10000;++i)account.deposit_with_bonus(10);});
         }
     }
+    std::chrono::duration<double,std::milli> ms=std::chrono::steady_clock::now()-start;
+    std::cout<<"Time taken by: "<<ms.count()<<'\n';
     return account.balance();
 }
 int main(){
