@@ -95,7 +95,45 @@ sizeof(lock_guard)=8,  sizeof(unique_lock)=16
 
 
 
-4.3 std::shared_mutex
+4.3 std::shared_mutex 
+
+"many at once"
+
+Reader------------------->  |---------------|
+Reader------------------->  |               |
+Reader------------------->  |   DNS Cache   |
+Reader------------------->  |               |
+Writer------------------->  |---------------|
+
+unique_lock: waits until every reader leaves. read time is a function of number of threads
+Wins when reads dominate and each read takes a while.
+
+{ example 4 readers x 25 lookups x 2ms
+    std::mutex 210ms
+    std::shared_mutex 53ms
+
+    4x faster: the readers overlap
+    As long as there are no writers there is no need of serialization
+    Good for a read heavy cache
+}
+{
+    Operation           Lock                        Who else can be inside?
+    lookup(read)        std::shared_lock            other readers
+    update(write)       std::unique_lock            nobody
+
+
+    std::mutex:         R1 → R2 → R3 → R4 → R1 → ...   100 × 2 ms = 200 ms
+    std::shared_mutex:  R1 ──
+                        R2 ──   all at once             25 × 2 ms = 50 ms
+                        R3 ──
+                        R4 ──
+}
+
+{
+    shared_mutex has more overhead than mutex. For very short reads or frequent writes, it can be slower.
+
+    ** mutable lets the const function lookup lock the mutex. 
+}
 4.4 std::recursive_mutex
 4.5 std::scoped_lock
 4.6 Issues with locks
