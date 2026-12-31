@@ -135,6 +135,43 @@ Wins when reads dominate and each read takes a while.
     ** mutable lets the const function lookup lock the mutex. 
 }
 4.4 std::recursive_mutex
+{ The code smell.
+    |-------------------------------|            |--------------------------|
+    | deposit_with_bonus()[locks m] |---calls--->| deposit()[locks m again] | public functions lock
+    |-------------------------------|            |--------------------------|
+}
+{
+    std::mutex: self deadlock. 
+    std::recursive_mutex
+}
+{   The fix
+
+    |-------------------|                   |---------------------|
+    | deposit() locks m |------------------>|                     |
+    |-------------------|                   |                     |
+                                            |   deposit_locked()  | deposit_locked() is private
+                                            |   assumes m is held | Rest are public
+    |------------------------------|        |                     |
+    | deposit_with_bonus() locks m |------->|                     |
+    |------------------------------|        |---------------------|
+}
+
+{code issue example
+
+    void deposit(int x){
+        std::lock_guard lock(m);
+        balance+=x;
+    }
+    void deposit_with_bonus(int x){
+        std::lock_guard lock(m); //locks m
+        deposit(x); //tries to lock m again.
+        balance+=10;
+    }
+
+**With std::mutex, a thread must not lock a mutex it already owns. It's undefined behaviour, and typically the thread hangs, waiting for itself to unlock.
+
+** std::recursive_mutex allows it. It counts how many times the owner has locked, and releases only after the same number of unlocks.
+}
 4.5 std::scoped_lock
 4.6 Issues with locks
 4.7 Granularity and scope 
