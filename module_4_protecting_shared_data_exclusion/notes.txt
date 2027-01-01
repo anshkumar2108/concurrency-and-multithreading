@@ -204,6 +204,60 @@ Wins when reads dominate and each read takes a while.
 
 }
 4.6 Issues with locks
+
+{ Deadlocks need all 4. break any of one.
+    1. Mututal Exclusion: Atleast one resource that cannot be shared.
+    {
+        Operate over readonly data.
+    }
+    2. Hold and wait: A thread holding one resource while waiting for other
+    {
+        A thread should release a lock before asking for a new one.
+    }
+    3. No preemption: You cannot force a thread to giveup its resource, you must wait
+    {
+        Use try_lock API and back-off
+    }
+    4. Circular wait: Each thread holds a resource needed by other(a chain)
+    {
+        Enforce a strict ordering on acquiring locks. A->B always
+    }
+}
+{ LIVELOCK
+    Livelock. Less known more often tested
+    {
+        Thread A grabs lock 1, sees lock 2 is busy and releases lock 1 to retry.
+        Simultaneously, Thread B grabs lock 2, sees lock 1 is busy and releases lock 2.
+        They repeat this lockstep dance forever.
+                        |
+                        |       (Hallway analogy)
+                        |
+        Prevent with no preemption(try_lock) or randomized backoff
+
+    }
+}
 4.7 Granularity and scope 
+{
+    How do i determine how much code to include around my lock, and my lock frequency?
+
+    2 threads add up 20 million ints into one shared total
+    A) lock on every iteration. (1452ms)
+    B) Lock around the whole loop (15.6ms, but its serial: no faster than one thread)
+    C) Private sum, Lock once at the end (7.7ms)
+}
+{Example
+    void accumulate_then_lock_once(const std::vector<int>&v, size_t begin,size_t end){
+        long long local=0;
+        for(size_t i=begin;i<end;i++){
+            local+=v[i];
+        }
+        std::lock_guard lock(m);
+        total+=local;
+    }
+}
+** Lock as briefly as possible, as long as the invarient needs
+"Never hold a lock during I/O, sleeps or calls into code you don't control."
+
+
 4.8 Thread Safe API and Design
 4.9 Thread Safe sometimes
