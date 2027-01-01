@@ -57,7 +57,7 @@ int hammer(){
         }
     }
     std::chrono::duration<double,std::milli> ms=std::chrono::steady_clock::now()-start;
-    std::cout<<"Time taken by: "<<ms.count()<<'\n';
+    std::cout<<"Time taken by: "    <<ms.count()<<'\n';
     return account.balance();
 }
 int main(){

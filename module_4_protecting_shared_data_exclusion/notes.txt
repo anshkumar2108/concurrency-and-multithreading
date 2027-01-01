@@ -173,6 +173,36 @@ Wins when reads dominate and each read takes a while.
 ** std::recursive_mutex allows it. It counts how many times the owner has locked, and releases only after the same number of unlocks.
 }
 4.5 std::scoped_lock
+{
+    Behaves like lock_guard with one mutex, and uses a deadlock avoidance algorithm with more than one.
+}
+{ Alternative without scoped lock
+
+    void transfer_safe(Account&from,Account& to,int amount){
+
+        // 1. Lock both mutex safely without deadlock
+        std::lock(from.m,to.m);
+
+        // 2. Adopt ownership of already locked mutexes
+        std::unique_lock<std::mutex>lock1(from.m,std::adopt_lock);
+        std::unique_lock<std::mutex>lock2(to.m,std::adopt_lock);
+
+        // 3. access shared resources
+        from.balance-=amount;
+        to.balance+=amount;
+    }
+
+}
+{ With C++ 17 can directly use scoped_lock
+//Can pass more than one mutexes in scoped_lock which is not possible in unique_lock
+    void transfer_safe(Account& from, Account& to,int amount){
+        std::scoped_lock lock(from.m,to.m);//one line
+        //Access shared resources.
+        from.balance-=amount;
+        to.balance+=amount;
+    }
+
+}
 4.6 Issues with locks
 4.7 Granularity and scope 
 4.8 Thread Safe API and Design
